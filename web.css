@@ -1,0 +1,38 @@
+/* Versión web (móvil): oculta lo que solo existe en la app de escritorio y
+   ajusta la interfaz a pantallas estrechas. Va después de styles.css. */
+
+[data-platform='web'] #card-code,
+[data-platform='web'] #card-direct,
+[data-platform='web'] .card-out { display: none !important; }
+[data-platform='web'] .sources { grid-template-columns: 1fr; }
+[data-platform='web'] .card-chat { grid-row: auto; }
+
+.web-only { display: none; }
+[data-platform='web'] .web-only { display: flex; }
+.web-note { flex-direction: column; gap: 6px; }
+.web-note a { color: inherit; font-weight: 700; }
+.card-share { background: var(--lime); color: var(--ink); }
+.web-link { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; text-decoration: none; }
+
+/* Mantener el dedo en una historia pausa: sin menú ni lupa del sistema. */
+.player-frame { -webkit-touch-callout: none; -webkit-user-select: none; }
+
+@media (max-width: 600px) {
+  .screen { padding: 56px 16px 48px; gap: 24px; }
+  h1 { font-size: clamp(34px, 10vw, 48px); }
+  .lead { font-size: 17px; }
+  .card { padding: 18px; }
+  .langs { right: 50%; transform: translateX(50%); }
+  .result-actions { flex-wrap: wrap; gap: 8px; }
+  .result-actions .btn { flex: 1 1 auto; }
+  .tile { padding: 16px; }
+  /* Sin letra ensanchada ni cortes a media palabra; main.js reduce lo que aún no quepa. */
+  .tile .big { font-size: clamp(22px, 6.6vw, 32px); font-stretch: 100%; overflow-wrap: normal; }
+  .tile .big.mid { font-size: clamp(18px, 5vw, 24px); }
+  .tile.wide, .tile.full { grid-column: 1 / -1; }
+  .segmented { flex-wrap: wrap; }
+  .review-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .review-side { position: static; max-height: none; overflow: visible; }
+  .btn-big { width: 100%; }
+  .inline-field select { min-width: 0; }
+}

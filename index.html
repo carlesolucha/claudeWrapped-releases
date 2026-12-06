@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es" data-platform="web">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com; worker-src 'self'; manifest-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Wrapped</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./stories/stories.css">
+<link rel="stylesheet" href="./web.css">
+<meta name="description" content="Tu año con Claude en historias para compartir, al estilo Wrapped. Proyecto no oficial, sin relación con Anthropic.">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Wrapped">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+
+<!-- Idioma de la interfaz y de las historias -->
+<nav class="langs" id="langs" data-i18n-aria="lang.label" aria-label="Idioma">
+  <button type="button" data-lang="es" lang="es">Castellano</button>
+  <button type="button" data-lang="ca" lang="ca">Valencià</button>
+  <button type="button" data-lang="en" lang="en">English</button>
+</nav>
+
+<!-- Pantalla 1: elegir de dónde salen los datos -->
+<main id="screen-start" class="screen">
+  <header class="hero">
+    <h1 data-i18n="app.title">Claude Wrapped</h1>
+    <p class="lead" data-i18n="start.lead">Tu año con Claude, en historias para compartir.</p>
+    <p class="fine" data-i18n="web.privacy">Todo se procesa en tu ordenador. Proyecto no oficial, sin relación con Anthropic.</p>
+  </header>
+
+  <section class="sources" data-i18n-aria="start.sources" aria-label="Fuentes de datos">
+    <article class="card card-chat" id="card-chat">
+      <h2 data-i18n="chat.title">Tus chats de claude.ai</h2>
+      <ol class="steps">
+        <li><span data-i18n="chat.step1">Abre los ajustes de privacidad de claude.ai.</span>
+          <button type="button" class="btn btn-ink" id="open-export" data-i18n="chat.open">Abrir claude.ai</button></li>
+        <li data-i18n="chat.step2">Pulsa «Exportar datos».</li>
+        <li data-i18n="chat.step3">Te llegará un correo con un enlace: descarga el ZIP.</li>
+        <li data-i18n="web.step4">Suéltalo aquí abajo.</li>
+      </ol>
+      <div class="drop" id="drop" tabindex="-1">
+        <p id="drop-text" data-i18n="web.drop">Arrastra aquí el ZIP de la exportación</p>
+        <button type="button" class="btn btn-ink" id="pick-export" data-i18n="chat.pick">Elegir archivos</button>
+      </div>
+      <p class="status" id="chat-status" role="status"></p>
+      <button type="button" class="btn btn-ghost btn-small" id="chat-clear" data-i18n="chat.clear" hidden>Quitar los archivos</button>
+    </article>
+
+    <article class="card card-code" id="card-code">
+      <h2 data-i18n="code.title">Tus sesiones de Claude Code</h2>
+      <p class="status" id="code-status" role="status" data-i18n="code.searching">Buscando en este ordenador…</p>
+      <label class="check" id="code-include-wrap" hidden>
+        <input type="checkbox" id="code-include" checked>
+        <span data-i18n="code.include">Incluir Claude Code en mi Wrapped</span>
+      </label>
+      <button type="button" class="btn btn-ink" id="pick-code" data-i18n="code.pick">Elegir otra carpeta</button>
+    </article>
+
+    <article class="card card-direct" id="card-direct">
+      <h2 data-i18n="direct.title">Conexión directa con tu cuenta</h2>
+      <p data-i18n="direct.text">Inicia sesión en claude.ai dentro de la app y descarga tus chats sin esperar al correo.</p>
+      <p class="fine" data-i18n="direct.privacy">Escribes la contraseña en la página oficial de claude.ai: la app no la ve.</p>
+      <div class="row">
+        <button type="button" class="btn btn-ink" id="direct-connect" data-i18n="direct.connect">Iniciar sesión en claude.ai</button>
+        <button type="button" class="btn btn-line btn-small" id="direct-cancel" hidden data-i18n="direct.cancel">Cancelar</button>
+        <button type="button" class="btn btn-line btn-small" id="direct-forget" hidden data-i18n="direct.forget">Cerrar sesión</button>
+      </div>
+      <div class="direct-choose" id="direct-choose" hidden>
+        <p id="direct-choose-text"></p>
+        <div class="direct-orgs" id="direct-orgs"></div>
+        <button type="button" class="btn btn-ink btn-small" id="direct-download" data-i18n="direct.download">Descargar estos chats</button>
+      </div>
+      <p class="status" id="direct-status" role="status"></p>
+      <span class="tag" data-i18n="direct.tag">Experimental</span>
+    </article>
+  </section>
+
+  <p class="fine web-only web-note"><span data-i18n="web.desktopOnly"></span><a href="https://github.com/carlesolucha/claudeWrapped-releases/releases/latest" target="_blank" rel="noopener" data-i18n="web.desktopLink"></a></p>
+
+  <section class="period" aria-labelledby="period-title">
+    <h2 id="period-title" data-i18n="period.title">¿Qué periodo?</h2>
+    <div class="segmented" role="radiogroup" aria-labelledby="period-title">
+      <label><input type="radio" name="period" value="year" checked><span id="period-year-label">Este año</span></label>
+      <label><input type="radio" name="period" value="prev"><span id="period-prev-label">Año anterior</span></label>
+      <label><input type="radio" name="period" value="last12"><span data-i18n="period.last12">Últimos 12 meses</span></label>
+    </div>
+    <p class="status" id="period-status" role="status"></p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn btn-big" id="run" disabled data-i18n="start.run">Crear mi Wrapped</button>
+    <p class="fine" id="run-hint" data-i18n="start.hint">Añade al menos una fuente para empezar.</p>
+  </div>
+</main>
+
+<!-- Pantalla 2: progreso -->
+<main id="screen-progress" class="screen" hidden>
+  <div class="progress-wrap">
+    <h1 data-i18n="progress.title">Leyendo tu año…</h1>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><b id="bar-fill"></b></div>
+    <p class="lead" id="progress-text" role="status"></p>
+  </div>
+</main>
+
+<!-- Pantalla 3: resultado, con las cifras, la historia de la IA y el botón de las historias -->
+<main id="screen-result" class="screen" hidden>
+  <header class="result-head">
+    <div>
+      <h1 id="result-title">Tu año en números</h1>
+      <p class="fine" data-i18n="web.preview">Pulsa «Ver mi Wrapped» para ver tus historias. La exportación a vídeo e imágenes llega en la siguiente fase.</p>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="btn btn-play" id="play" data-i18n="player.open">Ver mi Wrapped</button>
+      <button type="button" class="btn" id="review-open" data-i18n="web.reviewOpen">Revisar y exportar</button>
+      <button type="button" class="btn" id="compare-jump" data-i18n="cmp.jump">Comparar</button>
+      <button type="button" class="btn" id="ai-reopen" hidden data-i18n="ai.reopen">Escribir la historia con IA</button>
+      <button type="button" class="btn" id="save-json" data-i18n="result.save">Guardar estadísticas</button>
+      <button type="button" class="btn btn-ghost" id="back" data-i18n="result.back">Volver</button>
+    </div>
+  </header>
+
+  <!-- Fase 2: la historia del año la escribe Claude, con la API key o copiando y pegando -->
+  <section class="ai" id="ai" aria-labelledby="ai-title">
+    <div class="ai-head">
+      <div>
+        <h2 id="ai-title" data-i18n="ai.title">Ahora, la historia de tu año</h2>
+        <p class="fine" data-i18n="ai.lead">Claude lee un resumen de tus conversaciones (títulos y trozos de tus prompts) y escribe tus géneros, sagas, arquetipo, «Te pillé» y predicción. Elige cómo.</p>
+      </div>
+      <label class="inline-field"><span data-i18n="ai.language">Idioma del Wrapped</span><select id="ai-language"></select></label>
+    </div>
+    <div class="ai-options">
+      <article class="card card-api">
+        <h3 data-i18n="api.title">Con mi API key</h3>
+        <p data-i18n="api.text">Automático. Se cobra en tu cuenta de Anthropic y antes te digo cuánto costará.</p>
+        <p class="saved-key" id="api-saved" hidden>
+          <span data-i18n="api.saved">Tienes una clave guardada en este ordenador.</span>
+          <button type="button" class="btn btn-ink btn-small" id="api-forget" data-i18n="api.forget">Olvidar clave</button>
+        </p>
+        <label class="field"><span data-i18n="api.key">API key</span>
+          <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+        <label class="field"><span data-i18n="api.model">Modelo</span><select id="api-model"></select></label>
+        <label class="check" id="api-remember-wrap"><input type="checkbox" id="api-remember"><span data-i18n="api.remember">Recordar la clave en este ordenador (cifrada)</span></label>
+        <div class="row">
+          <button type="button" class="btn btn-ink" id="api-estimate" data-i18n="api.estimate">Calcular coste</button>
+          <button type="button" class="btn btn-ink" id="api-run" hidden></button>
+          <button type="button" class="btn btn-line" id="api-cancel" hidden data-i18n="api.cancel">Cancelar</button>
+        </div>
+        <p class="status" id="api-status" role="status"></p>
+        <p class="note" data-i18n="web.apiNote">La clave va directa de tu ordenador a Anthropic. Con Opus y Sonnet, si el modelo rechaza la petición, la API la reintenta con otro modelo de Claude.</p>
+      </article>
+
+      <article class="card card-paste">
+        <h3 data-i18n="paste.title">Copiar y pegar con mi Claude</h3>
+        <p data-i18n="paste.text">Sin coste extra: usa tu plan de claude.ai.</p>
+        <ol class="steps">
+          <li><span data-i18n="paste.step1">Copia el encargo.</span>
+            <button type="button" class="btn btn-ink btn-small" id="paste-copy" data-i18n="paste.copy">Copiar</button>
+            <button type="button" class="btn btn-line btn-small" id="paste-save" data-i18n="paste.save">Guardar .txt</button></li>
+          <li><span data-i18n="paste.step2">Pégalo en un chat nuevo y envíalo.</span>
+            <button type="button" class="btn btn-ink btn-small" id="paste-open" data-i18n="paste.open">Abrir claude.ai</button></li>
+          <li data-i18n="paste.step3">Copia la respuesta entera de Claude y pégala aquí:</li>
+        </ol>
+        <textarea id="paste-response" rows="5" spellcheck="false" data-i18n-aria="paste.responseLabel" aria-label="Respuesta de Claude"></textarea>
+        <div class="row"><button type="button" class="btn btn-ink" id="paste-apply" disabled data-i18n="paste.apply">Usar la respuesta</button></div>
+        <p class="status" id="paste-status" role="status"></p>
+      </article>
+    </div>
+    <button type="button" class="btn btn-ghost" id="ai-skip" data-i18n="ai.skip">Ahora no, solo los números</button>
+  </section>
+
+  <div id="story" class="result" hidden></div>
+  <div id="result" class="result"></div>
+
+  <!-- Fase 5: comparación entre dos personas que quieren hacerla -->
+  <section class="card card-compare" id="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title" data-i18n="cmp.title">Compara con otra persona</h2>
+    <p data-i18n="cmp.lead">Solo si las dos queréis.</p>
+    <label class="check"><input type="checkbox" id="cmp-name" checked><span data-i18n="cmp.includeName">Incluir mi nombre</span></label>
+    <div class="row">
+      <button type="button" class="btn btn-ink" id="cmp-save" data-i18n="cmp.save">Guardar mis cifras</button>
+      <button type="button" class="btn btn-line" id="cmp-open" data-i18n="cmp.open">Abrir las cifras de otra persona</button>
+    </div>
+    <details class="cmp-preview"><summary data-i18n="cmp.preview">Ver qué lleva el archivo</summary><pre id="cmp-json"></pre></details>
+    <p class="status" id="cmp-status" role="status"></p>
+    <div class="row" id="cmp-loaded" hidden>
+      <button type="button" class="btn btn-ink btn-small" id="cmp-show" data-i18n="cmp.show">Ver la comparación</button>
+      <button type="button" class="btn btn-line btn-small" id="cmp-remove" data-i18n="cmp.remove">Quitar</button>
+    </div>
+  </section>
+</main>
+
+<!-- Pantalla 4: revisar, anonimizar y exportar -->
+<main id="screen-review" class="screen screen-wide" hidden>
+  <header class="result-head">
+    <div>
+      <h1 data-i18n="web.reviewTitle">Revisa y exporta</h1>
+      <p class="fine" data-i18n="web.reviewLead">Quita las historias que no quieras compartir, cambia textos y anonimiza nombres.</p>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="btn btn-play" id="review-play" data-i18n="review.play">Ver con los cambios</button>
+      <button type="button" class="btn btn-ghost" id="review-back" data-i18n="review.back">Volver</button>
+    </div>
+  </header>
+
+  <div class="review">
+    <section class="review-grid" id="review-grid" data-i18n-aria="review.grid" aria-label="Historias"></section>
+
+    <aside class="review-side">
+      <section class="card review-card" aria-labelledby="review-edit-title">
+        <h2 id="review-edit-title"></h2>
+        <label class="check"><input type="checkbox" id="review-include"><span data-i18n="review.include">Incluir esta historia</span></label>
+        <div class="review-fields" id="review-fields"></div>
+        <p class="fine" id="review-nofields" data-i18n="review.noFields">Esta historia solo tiene cifras: no hay textos que cambiar.</p>
+      </section>
+
+      <section class="card review-card" aria-labelledby="anon-title">
+        <h2 id="anon-title" data-i18n="anon.title">Anonimizar</h2>
+        <p class="note" data-i18n="anon.lead">Marca lo que quieras ocultar y elige por qué se cambia.</p>
+        <label class="check" id="anon-name-wrap"><input type="checkbox" id="anon-name"><span id="anon-name-label"></span></label>
+        <ul class="anon-list" id="anon-list"></ul>
+        <form class="anon-add" id="anon-add">
+          <label class="field"><span data-i18n="anon.addLabel">Otra palabra o nombre que ocultar</span>
+            <span class="row"><input type="text" id="anon-word" maxlength="60" autocomplete="off"><button type="submit" class="btn btn-ink btn-small" data-i18n="anon.add">Añadir</button></span></label>
+        </form>
+      </section>
+
+      <section class="card review-card card-share web-only" aria-labelledby="share-title">
+        <h2 id="share-title" data-i18n="web.shareTitle"></h2>
+        <p data-i18n="web.shareText"></p>
+        <a class="btn btn-ink web-link" href="https://github.com/carlesolucha/claudeWrapped-releases/releases/latest" target="_blank" rel="noopener" data-i18n="web.desktopLink"></a>
+      </section>
+
+      <section class="card review-card card-out" aria-labelledby="out-title">
+        <h2 id="out-title" data-i18n="out.title">Exportar</h2>
+        <label class="check"><input type="checkbox" id="out-video" checked><span data-i18n="out.video">Vídeo (MP4, 9:16)</span></label>
+        <p class="fine vid-summary" id="vid-summary" role="status"></p>
+        <details class="vid-cfg" id="vid-cfg">
+          <summary data-i18n="vid.title">Elegir pantallas y duración</summary>
+          <fieldset class="vid-fields" id="vid-fields">
+            <label class="field"><span data-i18n="vid.total">Duración total (segundos)</span>
+              <span class="row"><input type="number" id="vid-total" min="1" max="600" step="1" inputmode="decimal"><button type="button" class="btn btn-line btn-small" id="vid-auto" data-i18n="vid.auto">Automática</button></span></label>
+            <div class="row vid-presets">
+              <button type="button" class="btn btn-line btn-small" data-sec="15">15 s</button>
+              <button type="button" class="btn btn-line btn-small" data-sec="30">30 s</button>
+              <button type="button" class="btn btn-line btn-small" data-sec="60">60 s</button>
+            </div>
+            <p class="fine vid-warn" id="vid-warn" hidden></p>
+            <ol class="vid-list" id="vid-list"></ol>
+            <div class="row">
+              <button type="button" class="btn btn-line btn-small" id="vid-even" data-i18n="vid.even">Repartir por igual</button>
+              <button type="button" class="btn btn-ink btn-small" id="vid-preview" data-i18n="vid.preview">Ver el vídeo</button>
+            </div>
+          </fieldset>
+        </details>
+        <label class="check"><input type="checkbox" id="out-pngs" checked><span data-i18n="out.pngs">Cada historia en imagen (PNG)</span></label>
+        <label class="check"><input type="checkbox" id="out-summaries" checked><span data-i18n="out.summaries">Imágenes resumen (9:16)</span></label>
+        <label class="check"><input type="checkbox" id="out-feed" checked><span data-i18n="out.feed">Resúmenes para el feed (4:5)</span></label>
+        <div class="row">
+          <button type="button" class="btn btn-ink" id="out-folder" data-i18n="out.folder">Guardar en una carpeta</button>
+          <button type="button" class="btn btn-line" id="out-zip" data-i18n="out.zip">Guardar como ZIP</button>
+        </div>
+        <div class="out-progress" id="out-progress" hidden>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="out-bar"><b id="out-bar-fill"></b></div>
+          <div class="row"><p class="status" id="out-status" role="status"></p><button type="button" class="btn btn-line btn-small" id="out-cancel" data-i18n="out.cancel">Cancelar</button></div>
+        </div>
+        <p class="status" id="out-result" role="status"></p>
+        <button type="button" class="btn btn-ink btn-small" id="out-reveal" hidden data-i18n="out.reveal">Mostrar en la carpeta</button>
+        <p class="note" data-i18n="out.note">El vídeo dura unos 2 minutos.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<!-- Fase 3: las historias a pantalla completa -->
+<div class="player" id="player" role="dialog" aria-modal="true" data-i18n-aria="player.label" aria-label="Tu Wrapped" hidden></div>
+
+<p class="error" id="error" role="alert" hidden></p>
+</body>
+</html>
